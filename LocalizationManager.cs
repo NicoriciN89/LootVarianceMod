@@ -49,6 +49,9 @@ namespace LootVarianceMod
         internal static string Get(string key)
         {
             string lang = Localization.Language ?? "English";
+            // The game names some languages with a region: "French (France)", "Portuguese (Brazil)".
+            int region = lang.IndexOf(" (", StringComparison.Ordinal);
+            if (region > 0) lang = lang.Substring(0, region);
             if (Aliases.TryGetValue(lang, out string mapped)) lang = mapped;
 
             var data = Data;

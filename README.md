@@ -57,6 +57,11 @@ Output: `bin/Release/net6.0/LootVarianceMod.dll`
 
 ## Changelog
 
+### v1.2.6
+- Added: the Survivor Cache and Bonus Ammo settings and the "Max Story Items per Area" option are now translated into all supported languages
+- Fixed: the mod menu was always in English when the game was set to French, Spanish or Portuguese
+- Fixed: the Low-Ammo Threshold description gave the wrong default (5 instead of 10)
+
 ### v1.2.5
 - Added: rare finds from the base game for players without the Tales From the Far Territory DLC. None of the story items exist in the base game, so without the DLC the feature never produced anything (thanks brandtgefahr)
 - Fixed: pry bars ignored the min/max condition settings and were always found at their vanilla condition (thanks qqqbbb)
