@@ -15,7 +15,8 @@ Unique named weapons, tools and gear from the story episodes (Barb's Rifle, the 
 - Never in trash cans, fridges, stoves, toilets, mailboxes, first aid kits or cash registers
 - Rifles, bows, the shotgun and the Down Bedroll never turn up in small containers (drawers, gloveboxes, briefcases, lunchboxes, toolboxes)
 - Toggle weapons / tools / clothing independently
-- **Note:** several story items (Vaughn's Rifle, Fancy/Green Revolver, Cougar Claw Knife, Kerosene Lamp - Spelunkers, Down BedRoll, Manufactured/Bushcraft Bow, Woodwright's Bow) are exclusive to the **Tales From the Far Territory** DLC and will only appear if you own it. Without the DLC, the pool falls back to the items that are available.
+- **The story items require the Tales From the Far Territory DLC.** None of them exist in the base game, including the Survival Knife and Barb's, the Trader's and the Curator's Rifles.
+- **Without the DLC**, rare finds from the base game are used instead, with the same chances, limits and toggles: Bear Spear, Hunting Rifle, Revolver, Survival Bow, Distress Pistol; Hunting Knife, Hatchet, Quality Tools, Magnifying Lens, Storm Lantern, Flashlight; Ballistic Vest, Military Coat, Expedition Parka, Cowichan Sweater, Combat Boots, Gauntlets
 - **Not included:** Grey Mother's Boots, Jeremiah's Knife and Astrid's / Will's outfits — the game can't keep them in a Survival save, so they would disappear on reload. The Episode 5 shotgun isn't available in Survival.
 
 ### Bonus Ammo
@@ -29,7 +30,7 @@ Rare chance to open a chest or wardrobe and find a hidden stash of survival supp
 ## Installation
 
 1. Install [MelonLoader](https://melonwiki.xyz/) for The Long Dark
-2. Install [ModSettings]([https://github.com/STBlade/ModSettings](https://github.com/DigitalzombieTLD/ModSettings/) (required dependency)
+2. Install [ModSettings](https://github.com/DigitalzombieTLD/ModSettings) (required dependency)
 3. Drop `LootVarianceMod.dll` into your `Mods/` folder
 
 ## Configuration
@@ -40,7 +41,7 @@ The list of story items already found is kept per save in `UserData/LootVariance
 
 ## Requirements
 
-- The Long Dark (Steam)
+- The Long Dark 2.59 or newer (checked on 2.61)
 - MelonLoader 0.7+ (tested on 0.7.3)
 - ModSettings 2.2+
 
@@ -50,9 +51,21 @@ The list of story items already found is kept per save in `UserData/LootVariance
 dotnet build --configuration Release -p:GameDir="D:\Games\TheLongDark"
 ```
 
+The project builds against the assemblies of your installed game, so run the game once with MelonLoader and put `ModSettings.dll` in `Mods/` first. After a game update, rebuild to see whether any method the mod uses was removed.
+
 Output: `bin/Release/net6.0/LootVarianceMod.dll`
 
 ## Changelog
+
+### v1.2.5
+- Added: rare finds from the base game for players without the Tales From the Far Territory DLC. None of the story items exist in the base game, so without the DLC the feature never produced anything (thanks brandtgefahr)
+- Fixed: pry bars ignored the min/max condition settings and were always found at their vanilla condition (thanks qqqbbb)
+- Fixed: the periodic bonus ammo check could run while an area was still loading, before the inventory was restored, and hand out ammo you didn't need
+- Fixed: the `lvm_cache` console command failed most of the time because it still rolled the cache chance
+- Changed: an unavailable item is logged once per session, with a clearer message
+- Changed: the project now builds against the installed game instead of the 2.51 assemblies
+- Docs: corrected which items need the DLC; fixed the ModSettings link
+- Checked on game version 2.61
 
 ### v1.2.4
 - Fixed: compatibility with game update **2.59**. The update removed `GearItem.LoadGearItemPrefab(string)`, which the mod used to load/validate item prefabs. This produced `Method not found: 'Il2Cpp.GearItem Il2Cpp.GearItem.LoadGearItemPrefab(System.String)'` warnings and stopped survivor caches, story items and bonus ammo from spawning (thanks Varkom)

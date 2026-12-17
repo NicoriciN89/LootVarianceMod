@@ -50,6 +50,39 @@ namespace LootVarianceMod
             "GEAR_BedRoll_Down",
         };
 
+        // The story items above only ship with the Tales From the Far Territory DLC: none of them can be
+        // created on a base-game install. There, these base-game rare finds are added to the pool, so
+        // the feature still works. They follow the same rules: one of each per playthrough, the same
+        // chances, per-area cap and weapon / tool / clothing toggles.
+        private static readonly string[] BaseGameWeapons =
+        {
+            "GEAR_BearSpear",
+            "GEAR_Rifle",
+            "GEAR_Revolver",
+            "GEAR_Bow",
+            "GEAR_FlareGun",
+        };
+
+        private static readonly string[] BaseGameTools =
+        {
+            "GEAR_Knife",
+            "GEAR_Hatchet",
+            "GEAR_HighQualityTools",
+            "GEAR_MagnifyingLens",
+            "GEAR_KeroseneLampB",
+            "GEAR_Flashlight",
+        };
+
+        private static readonly string[] BaseGameClothing =
+        {
+            "GEAR_BallisticVest",
+            "GEAR_MilitaryParka",
+            "GEAR_PremiumWinterCoat",
+            "GEAR_CowichanSweater",
+            "GEAR_CombatBoots",
+            "GEAR_Gauntlets",
+        };
+
         // Containers where a story item would break immersion (trash cans, appliances, mailboxes,
         // first aid kits, cash registers...).
         private static readonly string[] StoryExcludedKeywords =
@@ -70,6 +103,8 @@ namespace LootVarianceMod
             "GEAR_Rifle_Trader", "GEAR_Rifle_Barbs", "GEAR_Rifle_Curators", "GEAR_Rifle_Vaughns",
             "GEAR_Bow_Woodwrights", "GEAR_Bow_Manufactured", "GEAR_Bow_Bushcraft",
             "GEAR_Shotgun", "GEAR_BedRoll_Down",
+            "GEAR_BearSpear", "GEAR_Rifle", "GEAR_Bow",
+            "GEAR_BallisticVest", "GEAR_MilitaryParka", "GEAR_PremiumWinterCoat",
         };
 
         // ── Survivor Cache ────────────────────────────────────────────────────────
@@ -142,18 +177,22 @@ namespace LootVarianceMod
             ("GEAR_Hacksaw", 1),
         };
 
-        private static void TryAddSurvivorCache(Container container)
+        // Returns the number of items added. force skips the settings, container type and chance
+        // checks (lvm_cache console command).
+        private static int TryAddSurvivorCache(Container container, bool force = false)
         {
-            if (!Settings.enableSurvivorCache) return;
-            if (NameContainsAny(container.gameObject.name, CacheExcludedKeywords)) return;
-
             int ctype = CacheContainerType(container);
-            if (ctype == 0) return;
+            if (!force)
+            {
+                if (!Settings.enableSurvivorCache) return 0;
+                if (NameContainsAny(container.gameObject.name, CacheExcludedKeywords)) return 0;
+                if (ctype == 0) return 0;
+            }
 
             float chance = ctype == 1
                 ? Settings.survivorCacheChestChancePct   / 100f
                 : Settings.survivorCacheWardrobeChancePct / 100f;
-            if (!Utils.RollChance(chance)) return;
+            if (!force && !Utils.RollChance(chance)) return 0;
 
             int cacheMin = Settings.survivorCacheMinItems;
             int cacheMax = Math.Max(Settings.survivorCacheMaxItems, cacheMin);
@@ -188,6 +227,7 @@ namespace LootVarianceMod
 
             if (added.Count > 0)
                 Core.Log.Msg($"{Loc.SpawnedCache(container.name, added.Count)}: {string.Join(", ", added)}");
+            return added.Count;
         }
 
         private static int PickWeightedIndex(List<(string Name, int Weight)> pool)
@@ -225,6 +265,26 @@ namespace LootVarianceMod
             return true;
         }
 
+        // True when this install has the Tales From the Far Territory story items. The shotgun is left
+        // out of the check because it belongs to Episode 5. Names are cached, so this probes only once.
+        private static bool HasStoryDlc()
+        {
+            foreach (string name in StoryWeapons)
+                if (name != "GEAR_Shotgun" && IsGearNameValid(name)) return true;
+
+            if (!_loggedNoDlc)
+            {
+                _loggedNoDlc = true;
+                Core.Log.Msg(Loc.NoStoryDlc);
+            }
+            return false;
+        }
+
+        private static bool _loggedNoDlc;
+
+        // Missing names are logged once per session, not again after every return to the main menu.
+        private static readonly HashSet<string> _loggedMissing = new();
+
         // Wraps the game's own instantiation path. Returns null (and caches the name as invalid) when
         // the name is unknown to this install, so callers never touch the removed LoadGearItemPrefab.
         private static GearItem TryInstantiateGear(string gearName)
@@ -236,7 +296,7 @@ namespace LootVarianceMod
                 {
                     // Can't be created by name in this game mode, so it couldn't be restored from a save either.
                     gearNameValid[gearName] = false;
-                    Core.Log.Msg(Loc.ItemNotFound(gearName));
+                    if (_loggedMissing.Add(gearName)) Core.Log.Msg(Loc.ItemNotFound(gearName));
                     return null;
                 }
                 gearNameValid[gearName] = true;
@@ -382,7 +442,8 @@ namespace LootVarianceMod
                           || gi.m_ToolsItem != null
                           || gi.m_KeroseneLampItem != null
                           || gi.m_FlashlightItem != null
-                          || gi.m_BearSpearItem != null;
+                          || gi.m_BearSpearItem != null
+                          || (gi.m_ForceLockItem != null && gi.m_DegradeOnUse != null); // pry bar
             if (!isDurable) return;
 
             float min = Settings.minConditionPct / 100f;
@@ -620,6 +681,13 @@ namespace LootVarianceMod
             if (Settings.includeStoryClothing) categories.Add(StoryClothing);
             if (categories.Count == 0) return null;
 
+            if (!HasStoryDlc())
+            {
+                if (Settings.includeStoryWeapons)  categories.Add(BaseGameWeapons);
+                if (Settings.includeStoryTools)    categories.Add(BaseGameTools);
+                if (Settings.includeStoryClothing) categories.Add(BaseGameClothing);
+            }
+
             Shuffle(categories);
             var inventory = GameManager.GetInventoryComponent();
 
@@ -693,6 +761,9 @@ namespace LootVarianceMod
         private static void SaveGameSystem_LoadSceneData()
         {
             _ammoSpawnedThisZone = false;
+            // The inventory may still be restoring while a scene loads, which made the periodic
+            // check see "no ammo" and hand out rounds the player didn't need.
+            Core.DelayPeriodicCheck();
             // Remove dead Il2Cpp wrapper references left over from the previous zone.
             spawnedObjects.RemoveAll(go => go == null);
         }
@@ -702,6 +773,7 @@ namespace LootVarianceMod
         private static void SaveGameSystem_RestoreGlobalData()
         {
             _ammoSpawnedThisZone = false;
+            Core.DelayPeriodicCheck();
         }
 
         // The restore argument doesn't always match the slot saves are written to ('autosave' on
@@ -882,10 +954,7 @@ namespace LootVarianceMod
             }
         }
 
-        internal static void DEBUG_SpawnCacheIn(Container container)
-        {
-            TryAddSurvivorCache(container);
-        }
+        internal static int DEBUG_SpawnCacheIn(Container container) => TryAddSurvivorCache(container, force: true);
 
         // Reports which pool entries exist in this install (DLC / episodes vary per player).
         internal static IEnumerable<string> DEBUG_ScanPools()
@@ -895,6 +964,9 @@ namespace LootVarianceMod
                 ("Weapons",  StoryWeapons),
                 ("Tools",    StoryTools),
                 ("Clothing", StoryClothing),
+                ("Base-game weapons",  BaseGameWeapons),
+                ("Base-game tools",    BaseGameTools),
+                ("Base-game clothing", BaseGameClothing),
                 ("Cache",    Array.ConvertAll(SurvivorCachePool, p => p.Name)),
             };
 

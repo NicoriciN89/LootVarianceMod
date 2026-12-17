@@ -31,8 +31,12 @@ namespace LootVarianceMod
                 $"[LVM] Сюжетный предмет (сейф-бонус) появился рядом с [{container}]: {item}");
 
         internal static string ItemNotFound(string item) =>
-            Get($"[LVM] Story item prefab not found: {item}",
-                $"[LVM] Префаб предмета не найден: {item}");
+            Get($"[LVM] Not available in this install, skipping: {item}",
+                $"[LVM] Предмета нет в этой установке игры, пропуск: {item}");
+
+        internal static string NoStoryDlc =>
+            Get("[LVM] Tales From the Far Territory items not found — using base-game rare finds instead.",
+                "[LVM] Предметы из Tales From the Far Territory не найдены — вместо них используются редкие находки из основной игры.");
 
         internal static string SpawnFailed(string item, string err) =>
             Get($"[LVM] Failed to spawn story item {item}: {err}",

@@ -8,33 +8,33 @@
     <DebugType>embedded</DebugType>
     <AssemblyName>LootVarianceMod</AssemblyName>
     <RootNamespace>LootVarianceMod</RootNamespace>
+    <PathMap>$(MSBuildProjectDirectory)=LootVarianceMod</PathMap>
 
-    <GameDir>E:\games\TheLongDark</GameDir>
+    <!-- Override with -p:GameDir="..." or a GameDir environment variable. -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\TheLongDark</GameDir>
     <MelonLoaderDir>$(GameDir)\MelonLoader</MelonLoaderDir>
     <Il2CppDir>$(MelonLoaderDir)\Il2CppAssemblies</Il2CppDir>
   </PropertyGroup>
 
+  <!-- Build against the installed game, not a fixed NuGet snapshot of an older version: methods
+       removed by a game update then fail the build instead of failing at runtime. -->
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Il2CppDir)\Assembly-CSharp.dll')"
+           Text="Game assemblies not found in '$(Il2CppDir)'. Pass -p:GameDir=&quot;path to The Long Dark&quot; and run the game once with MelonLoader installed." />
+    <Error Condition="!Exists('$(GameDir)\Mods\ModSettings.dll')"
+           Text="ModSettings.dll not found in '$(GameDir)\Mods'." />
+  </Target>
+
   <ItemGroup>
-    <Reference Include="MelonLoader">
-      <HintPath>$(MelonLoaderDir)\net6\MelonLoader.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(MelonLoaderDir)\net6\0Harmony.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Il2CppInterop.Runtime">
-      <HintPath>$(MelonLoaderDir)\net6\Il2CppInterop.Runtime.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
+    <Reference Include="$(MelonLoaderDir)\net6\MelonLoader.dll" Private="false" />
+    <Reference Include="$(MelonLoaderDir)\net6\0Harmony.dll" Private="false" />
+    <Reference Include="$(MelonLoaderDir)\net6\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(MelonLoaderDir)\net6\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Il2CppDir)\*.dll" Private="false" />
+    <Reference Include="$(GameDir)\Mods\ModSettings.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="STBlade.Modding.TLD.ModSettings" Version="1.9.0" />
-    <PackageReference Include="STBlade.Modding.TLD.Il2CppAssemblies.Windows" Version="2.51.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="localization.json" />
+    <EmbeddedResource Include="localization.json" LogicalName="LootVarianceMod.localization.json" />
   </ItemGroup>
 </Project>

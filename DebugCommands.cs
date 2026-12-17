@@ -49,16 +49,8 @@ namespace LootVarianceMod
             var container = FindNearestContainer(playerT.position);
             if (container == null) { uConsole.Log("[LVM] No container nearby."); return; }
 
-            float savedChest    = Settings.instance.survivorCacheChestChancePct;
-            float savedWardrobe = Settings.instance.survivorCacheWardrobeChancePct;
-            Settings.instance.survivorCacheChestChancePct    = 25;
-            Settings.instance.survivorCacheWardrobeChancePct = 25;
-
-            Patches.DEBUG_SpawnCacheIn(container);
-
-            Settings.instance.survivorCacheChestChancePct    = (int)savedChest;
-            Settings.instance.survivorCacheWardrobeChancePct = (int)savedWardrobe;
-            uConsole.Log($"[LVM] Cache triggered in: {container.name}");
+            int added = Patches.DEBUG_SpawnCacheIn(container);
+            uConsole.Log($"[LVM] Cache: {added} item(s) added to {container.name}");
         }
 
         // lvm_cleanup — simulate DoExitToMainMenu cleanup
