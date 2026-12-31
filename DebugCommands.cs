@@ -53,7 +53,7 @@ namespace LootVarianceMod
             uConsole.Log($"[LVM] Cache: {added} item(s) added to {container.name}");
         }
 
-        // lvm_cleanup — simulate DoExitToMainMenu cleanup
+        // lvm_cleanup — destroy everything the mod spawned and forget the session
         private static void CMD_Cleanup()
         {
             int count = Patches.DEBUG_SpawnedCount();

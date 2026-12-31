@@ -385,7 +385,7 @@ namespace LootVarianceMod
         // alone could hand out most of the pool in one region. Story items are capped per scene.
         private static readonly Dictionary<string, int> storyItemsPerScene = new();
 
-        // All GameObjects spawned by this mod — destroyed on exit to main menu
+        // All GameObjects spawned by this mod (the game itself destroys them with the scene)
         private static readonly List<GameObject> spawnedObjects = new();
 
         // Debug: counts every successful spawn by item name, for the whole session
@@ -753,7 +753,7 @@ namespace LootVarianceMod
         // ── Scene / save hooks ────────────────────────────────────────────────────
         // handledContainers is NOT cleared on zone travel — a container processed
         // once this session must never be processed again (prevents duplicate caches).
-        // It is cleared only on exit to the main menu (DestroyAllSpawnedObjects).
+        // It is cleared only on exit to the main menu (ForgetSession).
 
         [HarmonyPrefix]
         [HarmonyPatch(typeof(SaveGameSystem), nameof(SaveGameSystem.LoadSceneData),
@@ -909,14 +909,21 @@ namespace LootVarianceMod
             }
         }
 
-        // spawnedInSave is intentionally NOT cleared here: a save-and-quit may still write it
-        // after the exit. It is reset when a different save becomes current (EnsureSpawnedListFor).
+        // Used by the lvm_cleanup console command.
         internal static void DestroyAllSpawnedObjects()
         {
             foreach (var go in spawnedObjects)
             {
                 if (go != null) GameObject.Destroy(go);
             }
+            ForgetSession();
+        }
+
+        // Runs on exit to the main menu, so that the next game starts as after a restart.
+        // spawnedInSave is intentionally NOT cleared here: a save-and-quit may still write it
+        // after the exit. It is reset when a different save becomes current (EnsureSpawnedListFor).
+        internal static void ForgetSession()
+        {
             spawnedObjects.Clear();
             handledContainers.Clear();
             handledStoryContainers.Clear();
@@ -985,12 +992,14 @@ namespace LootVarianceMod
 
     // Must be top-level classes — Harmony doesn't scan nested types inside a [HarmonyPatch] class.
 
-    [HarmonyPatch(typeof(GameManager), nameof(GameManager.DoExitToMainMenu))]
+    // Every way back to the menu ends in LoadMainMenu: the pause menu, the screen after death and
+    // DoExitToMainMenu. The last one alone is not enough, the pause menu does not call it.
+    [HarmonyPatch(typeof(GameManager), nameof(GameManager.LoadMainMenu))]
     internal static class Patch_LVM_ExitToMainMenu
     {
         private static void Postfix()
         {
-            Patches.DestroyAllSpawnedObjects();
+            Patches.ForgetSession();
         }
     }
 

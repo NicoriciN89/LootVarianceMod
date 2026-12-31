@@ -57,6 +57,9 @@ Output: `bin/Release/net6.0/LootVarianceMod.dll`
 
 ## Changelog
 
+### v1.2.7
+- Fixed: after quitting to the main menu from the pause menu, a new game started without restarting The Long Dark got no survivor caches, and no story items, in containers from the places visited before
+
 ### v1.2.6
 - Added: the Survivor Cache and Bonus Ammo settings and the "Max Story Items per Area" option are now translated into all supported languages
 - Fixed: the mod menu was always in English when the game was set to French, Spanish or Portuguese
